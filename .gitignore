@@ -1,0 +1,13 @@
+# Local experiments, backups, captures and third-party checkouts
+/work/
+/dist/
+/*.zip
+/*.png
+**/preferences.json
+**/learned-rates.json
+**/cc-usage-task-history.json
+*.tmp
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
