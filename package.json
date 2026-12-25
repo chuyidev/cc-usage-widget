@@ -1,9 +1,11 @@
 {
   "name": "cc-usage-widget",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "description": "Windows floating usage and task cost widget for CC Switch and Codex",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "test": "node tests/test-cost.cjs && node tests/test-learn.cjs",
     "test:startup": "powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests/test-start.ps1 && powershell -NoProfile -ExecutionPolicy Bypass -File tests/test-manual-rate.ps1",
