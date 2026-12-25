@@ -1,17 +1,24 @@
 # CC Usage Widget
 
-Windows 桌面用量浮窗。它读取 CC Switch 余额，统计 Codex 任务费用，并提供紧凑的主题化界面。
+Windows 桌面用量浮窗，仅用于 Codex。它读取 CC Switch 余额、统计 Codex 任务费用，并提供紧凑的主题化界面。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## 功能
 
 - 余额查询与任务结束后自动刷新
-- Codex 和 Claude Code 的浅色、深色主题
+- Codex 任务用量与费用统计
+- 浅色、深色主题及 Claude Code 配色方案
 - 组别切换、倍率显示与手动倍率设置
 - 并发任务费用队列、排队提示和费用历史
 - 可调窗口大小、透明度、小数位数、刷新间隔和队列停留时间
 - 设置自动保存
+
+## 适用范围与测试
+
+- 费用监测和任务记录仅适用于 Codex。Claude Code 配色仅为界面主题，不代表支持 Claude Code 任务计费。
+- 目前只在 To-Tokens 渠道完成过实际测试。其他 CC Switch 渠道尚未验证，余额查询脚本和倍率校准结果可能不同。
+- 自动倍率需要任务前后的余额数据可用且稳定。缺少余额变化时会继续显示暂估倍率。
 
 ## 界面预览
 

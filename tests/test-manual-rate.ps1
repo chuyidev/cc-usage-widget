@@ -2,6 +2,7 @@
 $code = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../src/widget/Window.ps1'))
 $start = $code.IndexOf('function Read-ManualRates {')
 $end = $code.IndexOf('function Show-Settings {', $start)
+function T([string]$text) { return $text }
 Invoke-Expression $code.Substring($start, $end-$start)
 $root = Join-Path ([IO.Path]::GetTempPath()) ('cc-rate-ui-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($root)

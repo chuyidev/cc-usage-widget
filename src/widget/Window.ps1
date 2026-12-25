@@ -1,6 +1,7 @@
 ﻿param([switch]$StartInTray)
 
 $ErrorActionPreference = 'Stop'
+$showSettingsOnStart = $args -contains '--settings'
 Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -24,6 +25,256 @@ $prefsFile = Join-Path $root 'preferences.json'
 $historyFile = Join-Path $env:USERPROFILE '.cc-switch\cc-usage-task-history.json'
 try { $prefs = Get-Content $prefsFile -Raw -Encoding UTF8 | ConvertFrom-Json }
 catch { $prefs = [pscustomobject]@{} }
+$script:language = if ($prefs.language -in @('en','zh','system')) { [string]$prefs.language } else { 'system' }
+$script:languagePreference = $script:language
+if ($script:language -eq 'system') { $script:language = if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'zh') { 'zh' } else { 'en' } }
+$script:strings = @{
+    '浮窗设置'='Float Settings'
+    '任务费用'='Task Costs'
+    '任务费用历史'='Task Cost History'
+    '外观'='Appearance'
+    '浮窗组别'='Provider'
+    '组别手动倍率'='Manual group multiplier'
+    '留空使用自动倍率 输入后离开输入框即保存'='Leave empty for automatic. Changes save when focus leaves the field.'
+    '已保存 对该组所有模型生效 新任务使用此倍率'='Saved for this provider. Applies to new tasks.'
+    '已恢复模型配置或自动倍率 新任务生效'='Automatic or model rates restored for new tasks.'
+    '显示'='Display'
+    '浮窗大小'='Widget size'
+    '背景透明度'='Background opacity'
+    '费用小数位数'='Cost decimal places'
+    '倍率小数位数'='Multiplier decimal places'
+    '最多显示任务数'='Visible tasks'
+    '已结束任务停留时长'='Finished task hold time'
+    '余额更新'='Balance'
+    '自动刷新余额'='Refresh balance automatically'
+    '刷新间隔'='Refresh interval'
+    '窗口置顶'='Keep on top'
+    '时间'='Time'
+    '组别'='Provider'
+    '任务'='Task'
+    '模型'='Model'
+    '倍率'='Rate'
+    '请求'='Requests'
+    '估算费用'='Estimated cost'
+    '任务后余额'='Balance after'
+    '清空历史'='Clear history'
+    '确认清空'='Clear history'
+    '取消'='Cancel'
+    '清空后无法恢复'='This cannot be undone'
+    '暂无任务费用'='No task costs'
+    '任务结算后，费用会显示在这里'='Settled tasks will appear here'
+    '新任务'='New task'
+    '暂无用量'='No usage'
+    '任务完成'='Task complete'
+    '已中断'='Interrupted'
+    '未记录任务内容'='No task text recorded'
+    '正在统计'='Tracking'
+    '统计中'='Tracking'
+    '正在结算'='Settling'
+    '结算中'='Settling'
+    '倍率正在计算'='Calculating rate'
+    '计算中'='Calculating'
+    '余额与任务状态'='Balance and task status'
+    '费用历史'='Cost history'
+    '查看任务费用历史'='View task cost history'
+    '刷新余额'='Refresh balance'
+    '更多操作'='More actions'
+    '选择浮窗组别'='Select provider'
+    '显示浮窗'='Show widget'
+    '收起到托盘'='Hide to tray'
+    '退出'='Exit'
+    '未缓存输入'='Input'
+    '缓存命中'='Cached'
+    '输出'='Output'
+    '缓存写入'='Cache write'
+    '按用量估算'='Usage estimate'
+    '余额减少'='Balance decrease'
+    '与估算一致'='Matches estimate'
+    '与估算有差异'='Differs from estimate'
+    '暂用组别倍率'='Provider rate'
+    '渠道倍率'='Provider rate'
+    '已保存倍率'='Saved rate'
+    '旧版记录'='Legacy record'
+    '缺少逐次请求明细，未重新计费'='Per-request details unavailable'
+    '中断'='Aborted'
+    '次请求'='requests'
+    '秒'='sec'
+    '条'='tasks'
+    '位'='digits'
+    '白天'='Light'
+    '黑夜'='Dark'
+    '未记录任务后余额'='No balance snapshot'
+    '此记录未保存倍率'='No saved rate'
+    '用量不完整'='Usage incomplete'
+    '用量异常'='Invalid usage'
+    '渠道已变更'='Provider changed'
+    '缺少费率'='Missing rate'
+    '任务中'='Task running'
+    '进行中'='In progress'
+    '排队中'='Queued'
+    '任务已结束，正在更新余额和费用'='Task ended. Updating balance and cost.'
+    '任务完成，正在结算用量并刷新余额'='Settling usage and refreshing balance.'
+    '暂时无法读取历史'='Unable to read history'
+    '保存失败 请确认程序目录可写'='Save failed. Check folder permissions.'
+    '请输入大于 0 且不超过 1000 的数字 未保存'='Enter a number above 0 and up to 1000.'
+    '历史保存失败'='Unable to save history'
+    '任务监测未启动，点击查看历史'='Task monitor unavailable'
+    '任务监测已停止，点击查看历史'='Task monitor stopped'
+    '中文'='Chinese'
+    '输入'='Input'
+    '界面主题'='Appearance'
+    '界面语言'='Language'
+    '用量与倍率明细'='Usage and rate details'
+    '当前'='Current'
+    '费用'='Cost'
+    '结束时间'='Finished'
+    '任务已中断'='Task interrupted'
+    '费率正在计算'='Calculating rate'
+    '无效用量'='Invalid usage'
+    '跟随系统'='Follow system'
+    '暂估'='Provisional'
+    '设置'='Settings'
+    '常规'='General'
+    '任务队列'='Tasks'
+    '语言'='Language'
+    '用量渠道'='Usage provider'
+    '刷新余额间隔'='Balance refresh interval'
+    '关闭'='Close'
+    '可用余额'='Available balance'
+    '移除此任务'='Remove this task'
+    '移除已结束任务'='Remove finished task'
+    '选择用量渠道'='Select provider'
+    '点击切换同一应用的组别'='Click to switch providers for this app'
+    '查看用量'='View usage'
+    '选择用量渠道…'='Select a usage provider…'
+    '该组在 CC Switch 实际使用时，可根据单次任务前后的余额变化估算'='A rate can be estimated from the balance change after this provider is used.'
+    '自动估算'='Estimated automatically'
+    'CC Switch 设置'='CC Switch setting'
+    '最近'='Latest'
+    '旧版'='Legacy'
+    '清空失败，请重试'='Clear failed. Try again.'
+    'Codex'='Codex'
+    'Claude'='Claude'
+    '浮窗'='Widget'
+    '设置失败'='Settings could not be saved'
+    '任务监测'='Task monitor'
+    '单次任务倍率'='Task multiplier'
+    '组倍率'='Provider multiplier'
+    '费用详情'='Cost details'
+    '余额刷新间隔'='Refresh interval'
+    '单次任务'='Single task'
+    '余额'='Balance'
+    'CC 用量'='CC Usage'
+    '余额更新于'='Balance updated at'
+    '余额查询失败，点击重试'='Balance query failed. Click to retry.'
+    '请在 CC Switch 中启用用量查询'='Enable usage queries in CC Switch.'
+    '仅在选择当前使用且已启用查询的 Codex 渠道时记录任务费用'='Task costs require the current Codex provider with usage queries enabled.'
+    '余额查询失败'='Balance query failed'
+    '无法启动查询，请重试'='Could not start the query. Try again.'
+    '正在查询余额'='Checking balance'
+    '任务记录读取失败'='Unable to read task records'
+    '历史倍率更新失败'='Unable to update historical multipliers'
+    '启用'='Enabled'
+    '未启用'='Not enabled'
+    '待测'='Pending'
+    '样本'='samples'
+    '查看历史'='View history'
+    '余额变化'='balance change'
+    '更新中'='Refreshing'
+    '未更新'='Not updated'
+    '个任务等待显示'=' tasks waiting'
+    '例如 0.5 表示 ×0.5，留空恢复自动倍率'='For example, 0.5 means x0.5. Leave empty for automatic.'
+}
+function T([string]$text) {
+    if ($script:language -eq 'zh') { return $text }
+    if ($script:strings.ContainsKey($text)) { return $script:strings[$text] }
+    if ($text.StartsWith('余额更新于 ')) { return "$(T '余额更新于') $($text.Substring(6))" }
+    return $text
+}
+function Get-LanguageDefault($element,[string]$property,[string]$current) {
+    if (!$script:languageDefaults.ContainsKey($element)) { $script:languageDefaults[$element] = @{} }
+    $defaults = $script:languageDefaults[$element]
+    if (!$defaults.ContainsKey($property) -and $script:strings.ContainsKey($current)) { $defaults[$property] = $current }
+    if ($defaults.ContainsKey($property)) { return [string]$defaults[$property] }
+    return $current
+}
+function Apply-Language($sheet=$null) {
+    if (!$sheet) { $sheet = $window }
+    if ($sheet.FindName('Card')) { $sheet.Title = T 'CC 用量' }
+    elseif ($sheet.FindName('SettingsTabs')) { $sheet.Title = T '浮窗设置' }
+    elseif ($sheet.FindName('Rows')) { $sheet.Title = T '任务费用历史' }
+    $targets = @($sheet)
+    $tabs = $sheet.FindName('SettingsTabs')
+    $selectedTab = if ($tabs) { $tabs.SelectedIndex } else { -1 }
+    if ($tabs) {
+        for ($i=0; $i -lt $tabs.Items.Count; $i++) {
+            $tabs.SelectedIndex = $i
+            $tabs.UpdateLayout()
+            $targets += $tabs.Items[$i].Content
+        }
+        $tabs.SelectedIndex = $selectedTab
+    }
+    foreach ($target in $targets) {
+      if (!$target) { continue }
+      $stack = [Collections.Generic.Stack[Windows.DependencyObject]]::new()
+      $stack.Push($target)
+      while ($stack.Count) {
+        $node = $stack.Pop()
+        if ($node -is [Windows.Controls.TextBlock]) {
+            $node.Text = T (Get-LanguageDefault $node 'Text' $node.Text)
+        } elseif ($node -is [Windows.Controls.CheckBox]) {
+            $node.Content = T (Get-LanguageDefault $node 'Content' ([string]$node.Content))
+        } elseif ($node -is [Windows.Controls.Button] -and $node.Content -is [string]) {
+            $node.Content = T (Get-LanguageDefault $node 'Content' $node.Content)
+        }
+        if ($node -is [Windows.FrameworkElement] -and $node.ToolTip -is [string]) {
+            $node.ToolTip = T (Get-LanguageDefault $node 'ToolTip' $node.ToolTip)
+        }
+        $automationName = [Windows.Automation.AutomationProperties]::GetName($node)
+        if ($automationName -and $script:strings.ContainsKey($automationName)) {
+            $automationName = Get-LanguageDefault $node 'AutomationName' $automationName
+            [Windows.Automation.AutomationProperties]::SetName($node,(T $automationName))
+        }
+        for ($i=0;$i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node);$i++) { $stack.Push([Windows.Media.VisualTreeHelper]::GetChild($node,$i)) }
+      }
+    }
+    if ($tabs) {
+        $tabZh = @('常规','显示','任务队列','余额')
+        $tabEn = @('General','Display','Tasks','Balance')
+        for ($i=0; $i -lt $tabs.Items.Count; $i++) { $tabs.Items[$i].Header = if ($script:language -eq 'zh') { $tabZh[$i] } else { $tabEn[$i] } }
+    }
+    $languageControl = $sheet.FindName('Language')
+    if ($languageControl) {
+        $script:updatingLanguageSelection = $true
+        try {
+            $languageControl.ItemsSource = @([pscustomobject]@{key='system';label=(T '跟随系统')},[pscustomobject]@{key='zh';label=(T '中文')},[pscustomobject]@{key='en';label='English'})
+            $languageControl.SelectedItem = $languageControl.Items | Where-Object key -eq $script:language | Select-Object -First 1
+        } finally { $script:updatingLanguageSelection = $false }
+    }
+    foreach ($pair in @(@('界面语言','LanguageLabel'),@('界面主题','AppearanceLabel'),@('浮窗组别','ProviderLabel'),@('组别手动倍率','ManualRateLabel'),@('留空使用自动倍率 输入后离开输入框即保存','ManualRateHint'))) {
+        $text = $sheet.FindName($pair[1])
+        if ($text) { $text.Text = T $pair[0] }
+    }
+    $namedText = @{
+      SettingsTitle='浮窗设置'; ScaleLabel='浮窗大小'; FadeLabel='背景透明度'; DigitsLabel='费用小数位数'; RateDigitsLabel='倍率小数位数'; LimitLabel='最多显示任务数'; HoldLabel='已结束任务停留时长'; IntervalLabel='刷新间隔'
+    }
+    foreach ($pair in $namedText.GetEnumerator()) { $control=$sheet.FindName($pair.Key); if ($control) { $control.Text=T $pair.Value } }
+    $namedContent = @{ Pin='窗口置顶'; Auto='自动刷新余额' }
+    foreach ($pair in $namedContent.GetEnumerator()) { $control=$sheet.FindName($pair.Key); if ($control) { $control.Content=T $pair.Value } }
+    $manualRate = $sheet.FindName('ManualRate')
+    if ($manualRate) { $manualRate.ToolTip = T '例如 0.5 表示 ×0.5，留空恢复自动倍率' }
+    if ($sheet.FindName('Card') -and $script:lastQueryMessage) {
+        Set-QueryState $script:lastQueryMessage $script:balanceStatusColor $script:lastQueryTip
+    }
+}
+
+function Update-SettingsValues($sheet) {
+    $sheet.FindName('HoldValue').Text = if ($script:language -eq 'zh') { "$script:holdSeconds 秒" } else { "$script:holdSeconds sec" }
+    $sheet.FindName('LimitValue').Text = if ($script:language -eq 'zh') { "$script:rowLimit 条" } else { "$script:rowLimit tasks" }
+    $sheet.FindName('IntervalValue').Text = if ($script:language -eq 'zh') { "$script:interval 秒" } else { "$script:interval sec" }
+    $sheet.FindName('DigitsValue').Text = if ($script:language -eq 'zh') { "$script:digits 位" } else { "$script:digits digits" }
+    $sheet.FindName('RateDigitsValue').Text = if ($script:language -eq 'zh') { "$script:rateDigits 位" } else { "$script:rateDigits digits" }
+}
 
 function Read-Xaml($name) {
     [Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $root "$name.xaml")))
@@ -32,10 +283,18 @@ function Read-Xaml($name) {
 $app = [Windows.Application]::new()
 $app.ShutdownMode = 'OnExplicitShutdown'
 $app.Resources = Read-Xaml Theme
+$script:languageDefaults = [Collections.Generic.Dictionary[object,hashtable]]::new()
 $window = Read-Xaml Widget
-foreach ($name in 'WidgetLayout','Mark0','Mark1','Mark2','Mark3','Card','Shadow','Channel','GroupPicker','Rate','Balance','Currency','Status','Dot','Refresh','More','FeeStack','FeeClip','ActivityPopup','BubbleView','BubbleLabel','BubbleText','BubbleEllipsis','CloudShape','CloudDotLarge','CloudDotSmall') {
+$ActivityPopup = Read-Xaml Cloud
+foreach ($name in 'WidgetLayout','Mark0','Mark1','Mark2','Mark3','Card','Shadow','Channel','GroupPicker','Rate','Balance','Currency','Status','Dot','Refresh','More','FeeStack','FeeClip') {
     Set-Variable -Name $name -Value $window.FindName($name)
 }
+foreach ($name in 'BubbleLabel','BubbleText','BubbleEllipsis','CloudShape','CloudDotLarge','CloudDotSmall') {
+    Set-Variable -Name $name -Value $ActivityPopup.FindName($name)
+}
+Apply-Language $window
+$window.Title = T 'CC 用量'
+$window.Title = 'CC Usage'
 $script:feeQueue = [Collections.ArrayList]::new()
 $script:rowLimit = if ($prefs.rowLimit -in 1..6) { [int]$prefs.rowLimit } else { 3 }
 $script:sliding = $null
@@ -91,18 +350,67 @@ function Receive-FeeChange($change) {
     $q = $script:feeQueue
     $entry = $q | Where-Object { $_.key -eq $change.key } | Select-Object -First 1
     if (!$entry) {
-        if ($change.kind -eq 'settled') { return }
-        $entry = @{key=$change.key; started=$change.started; ended=$false; release=$null}
+        if ($change.kind -in 'settled','repriced') { return }
+        $entry = @{key=$change.key; started=$change.started; ended=$false; stale=$false; release=$null}
         $index = $q.Count
         while (!$script:sliding -and $index -gt 0 -and $q[$index-1].started -gt $entry.started) { $index-- }
         $q.Insert($index,$entry)
     }
     if ($change.record) { $entry.record = $change.record }
+    if ($change.title) { $entry.title = $change.title }
+    if ($change.stale) { $entry.stale = $true }
     if ($change.text) { $entry.text = $change.text }
     if ($change.kind -eq 'finish' -and !$entry.ended) {
         $entry.ended = $true
         $entry.finishedAt = [Diagnostics.Stopwatch]::GetTimestamp()
     }
+}
+
+function New-TaskTooltip($entry,$index) {
+    $panel = [Windows.Controls.StackPanel]::new()
+    $panel.MinWidth = 260
+    $cost = if ($entry.record) { Format-Cost $entry.record } else { T $entry.text }
+    $heading = [Windows.Controls.TextBlock]::new()
+    $heading.Text = "$(T '任务') $($index+1) · $cost"
+    $heading.FontSize = 14
+    $heading.FontWeight = 'SemiBold'
+    $heading.Margin = '0,0,0,3'
+    [void]$panel.Children.Add($heading)
+    $titleText = if ($entry.record.title) { $entry.record.title } elseif ($entry.title) { $entry.title } else { T '未记录任务内容' }
+    $title = [Windows.Controls.TextBlock]::new()
+    $title.Text = $titleText
+    $title.TextWrapping = 'Wrap'
+    $title.MaxWidth = 360
+    $title.Foreground = '#D9E1E5'
+    [void]$panel.Children.Add($title)
+    if ($entry.record) {
+        $meta = [Windows.Controls.TextBlock]::new()
+        $meta.Text = "$($entry.record.channel) · $($entry.record.requests) $(T '次请求')"
+        $meta.Foreground = '#AEB9BF'
+        $meta.Margin = '0,4,0,7'
+        [void]$panel.Children.Add($meta)
+        foreach ($model in $entry.record.models) {
+            $rateKind = switch ($model.source) {
+                'pending' { T '暂估' }
+                'auto' { T '自动估算' }
+                'channel' { T '渠道倍率' }
+                default { T '已保存倍率' }
+            }
+            $rateLine = [Windows.Controls.TextBlock]::new()
+            $rateLine.Text = "$($model.model) · $(T '倍率') ×$(Format-Multiplier $model.multiplier) · $rateKind"
+            $rateLine.FontWeight = 'SemiBold'
+            $rateLine.Foreground = '#FFFFFF'
+            $rateLine.TextWrapping = 'Wrap'
+            $rateLine.Margin = '0,5,0,1'
+            [void]$panel.Children.Add($rateLine)
+            $line = [Windows.Controls.TextBlock]::new()
+            $line.Text = "$($model.model) · $(T '输入') $($model.input) · $(T '缓存命中') $($model.cached) · $(T '输出') $($model.output)"
+            $line.TextWrapping = 'Wrap'
+            $line.Margin = '0,1,0,0'
+            [void]$panel.Children.Add($line)
+        }
+    }
+    return $panel
 }
 
 function Show-FeeRows {
@@ -111,7 +419,7 @@ function Show-FeeRows {
     $waiting = [Math]::Max(0,$q.Count-$script:rowLimit)
     $QueueBadge.Visibility = if ($waiting) { 'Visible' } else { 'Collapsed' }
     $QueueBadgeText.Text = "$waiting"
-    $QueueBadge.ToolTip = "$waiting 个任务等待显示"
+    $QueueBadge.ToolTip = if ($script:language -eq 'zh') { "$waiting $(T '个任务等待显示')" } else { "$waiting$(T '个任务等待显示')" }
     $rows = $count
     if ($script:sliding -and $waiting) { $rows++ }
     while ($FeeStack.Children.Count -gt $rows) { $FeeStack.Children.RemoveAt($FeeStack.Children.Count-1) }
@@ -127,8 +435,12 @@ function Show-FeeRows {
             $timed = @($q[0..($count-1)] | Where-Object { $_.ended } | Select-Object -First 1)
         }
         foreach ($item in $q) {
+            if ($item.release) { continue }
             if ($item -notin $timed) { $item.release = $null }
             elseif (!$item.release) { $item.release = [DateTime]::UtcNow.AddSeconds($script:holdSeconds) }
+        }
+        foreach ($item in $q | Where-Object { $_.stale -and !$_.release }) {
+            $item.release = [DateTime]::UtcNow.AddSeconds([Math]::Min(30,$script:holdSeconds))
         }
     }
     for ($i=0; $i -lt $rows; $i++) {
@@ -146,13 +458,12 @@ function Show-FeeRows {
         $button.Background = $History.Background
         $button.Foreground = $History.Foreground
         $label = if ($entry.record) { Format-Cost $entry.record }
-            elseif ($entry.text -and $entry.text -ne '任务中') { $entry.text }
-            elseif ($entry.ended) { '暂无用量' } else { '新任务' }
+            elseif ($entry.text -and $entry.text -ne '任务中') { T $entry.text }
+            elseif ($entry.ended) { T '暂无用量' } else { T '新任务' }
         $rowTaskCost = $button.Content.FindName('TaskCost')
         $rowTaskCost.Text = $label
-        $detail = if ($entry.record) { Get-CostTip $entry.record } else { $label }
-        $button.ToolTip = "任务 $($i+1) · $($entry.started)`n$detail"
-        [Windows.Automation.AutomationProperties]::SetName($button,"任务 $($i+1) · $label · 查看任务费用历史")
+        $button.ToolTip = New-TaskTooltip $entry $i
+        [Windows.Automation.AutomationProperties]::SetName($button,"$(T '任务') $($i+1) · $label · $(T '查看任务费用历史')")
     }
 }
 
@@ -177,10 +488,14 @@ function Remove-FeeRow($entry) {
 }
 
 function Step-FeeQueue {
-    if ($script:sliding -or $script:feeQueue.Count -le $script:rowLimit) { return }
+    if ($script:sliding) { return }
     foreach ($entry in $script:feeQueue) {
         if ($entry.release -and [DateTime]::UtcNow -ge $entry.release) {
-            Remove-FeeRow $entry
+            $index = $script:feeQueue.IndexOf($entry)
+            if ($entry.stale -and $index -ge 0) {
+                $script:feeQueue.RemoveAt($index)
+                Update-FeeDisplay
+            } elseif ($entry.ended -and $index -lt $script:rowLimit) { Remove-FeeRow $entry }
             return
         }
     }
@@ -204,8 +519,8 @@ $script:quitting = $false
 function Save-Preferences {
     @{ id=$script:provider.id; app=$script:provider.app; pin=$window.Topmost; auto=$script:auto
        left=($window.Left+11); top=($window.Top+9); fade=$script:fade; scalePct=$script:scalePct; digits=$script:digits
-       rowLimit=$script:rowLimit
-       holdSeconds=$script:holdSeconds; themeKey=$script:themeKey; refreshInterval=$script:interval } |
+       rowLimit=$script:rowLimit; rateDigits=$script:rateDigits
+       holdSeconds=$script:holdSeconds; themeKey=$script:themeKey; refreshInterval=$script:interval; language=$script:languagePreference } |
         ConvertTo-Json | Set-Content $prefsFile -Encoding UTF8
 }
 
@@ -231,6 +546,26 @@ function Apply-Theme([string]$key) {
         'claude-light' { $p = @{left='#FBF9F6'; mid='#F4F0EA'; right='#ECE6DE'; ink='#2C2926'; muted='#77716A'; chip='#EAE4DC'; accent='#B9572A'; light='#D8CBBE'; deep='#594B40'; cloudStart='#FFFEFC'; brand='claude'} }
         'claude-dark' { $p = @{left='#191817'; mid='#24211F'; right='#302B27'; ink='#F3EEE8'; muted='#B5ABA0'; chip='#332D28'; accent='#E28A59'; light='#65564B'; deep='#DED1C5'; cloudStart='#292521'; brand='claude'} }
         default { $p = @{left='#FEFFFF'; mid='#FEFFFF'; right='#FEFFFF'; ink='#252A2F'; muted='#656C73'; chip='#F5F7F8'; accent='#59636B'; light='#CFD5D9'; deep='#34444F'; cloudStart='#FEFFFF'; brand='codex'} }
+    }
+    $themeResources = if ($script:nightMode) {
+        @{
+            ThemeText='#F0F1F2'; ThemeSurface='#242526'; ThemeSurfaceBorder='#383A3B'
+            ThemeField='#303233'; ThemeFieldBorder='#484B4D'; ThemePopup='#27292A'; ThemePopupBorder='#484B4D'
+            ThemeHover='#383D40'; ThemeSlider='#829AA5'; ThemeSliderTrack='#424648'; ThemeToggleOff='#596064'
+            ThemeTabSelected='#829AA5'; ThemeTabSelectedText='#171819'
+            Muted=$p.muted; Iris='#829AA5'
+        }
+    } else {
+        @{
+            ThemeText='#252A2F'; ThemeSurface='#FDFBFB'; ThemeSurfaceBorder='#E1E4E6'
+            ThemeField='#F3F4F5'; ThemeFieldBorder='#D7DDE0'; ThemePopup='#FFFFFF'; ThemePopupBorder='#E1E4E6'
+            ThemeHover='#E9EDEF'; ThemeSlider='#65727A'; ThemeSliderTrack='#E4E7E9'; ThemeToggleOff='#B8BEC3'
+            ThemeTabSelected='#59636B'; ThemeTabSelectedText='#FFFFFF'
+            Muted=$p.muted; Iris=$p.accent
+        }
+    }
+    foreach ($resourceName in $themeResources.Keys) {
+        $app.Resources[$resourceName] = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color]$themeResources[$resourceName])
     }
     $script:palette = $p
     $surface = [Windows.Media.LinearGradientBrush]::new()
@@ -286,21 +621,48 @@ function Apply-Theme([string]$key) {
 function Set-ActivityBubble([string]$message) {
     if (!$window.IsVisible -or !$message) {
         foreach ($dot in $BubbleEllipsis.Children) { $dot.RenderTransform.BeginAnimation([Windows.Media.TranslateTransform]::YProperty,$null) }
-        $ActivityPopup.IsOpen = $false
+        $script:activityMessage = $null
+        $ActivityPopup.Hide()
         return
     }
-    $BubbleText.Text = switch ($message) {
+    if (!$ActivityPopup.Owner) {
+        $ActivityPopup.Owner = $window
+        $ActivityPopup.WindowStartupLocation = 'Manual'
+    }
+    $ActivityPopup.Topmost = $window.Topmost
+    $messageText = switch ($message) {
         '正在统计' { '统计中' }
         '倍率正在计算' { '计算中' }
         '正在结算' { '结算中' }
         default { $message }
     }
+    $BubbleText.Text = T $messageText
+    $script:activityMessage = $message
 
-    $BubbleView.Width = 168
-    $BubbleView.Height = 84
-    $ActivityPopup.HorizontalOffset = -147
+    $cardTopLeft = $Card.PointToScreen([Windows.Point]::new(0,0))
+    $cardBottomRight = $Card.PointToScreen([Windows.Point]::new($Card.ActualWidth,$Card.ActualHeight))
+    $screenBounds = [Windows.Forms.Screen]::FromPoint([Drawing.Point]::new([int]$cardTopLeft.X,[int]$cardTopLeft.Y)).WorkingArea
+    $cardTopLocal = $window.PointFromScreen($cardTopLeft)
+    $cardBottomLocal = $window.PointFromScreen($cardBottomRight)
+    $workTopLocal = $window.PointFromScreen([Windows.Point]::new($screenBounds.Left,$screenBounds.Top))
+    $workBottomLocal = $window.PointFromScreen([Windows.Point]::new($screenBounds.Right,$screenBounds.Bottom))
+    $gap = 8.0
+    $above = $cardTopLocal.Y - $workTopLocal.Y
+    $below = $workBottomLocal.Y - $cardBottomLocal.Y
+    if ($above -ge ($ActivityPopup.Height + $gap)) {
+        $top = $cardTopLocal.Y - $ActivityPopup.Height - $gap
+    } elseif ($below -ge ($ActivityPopup.Height + $gap)) {
+        $top = $cardBottomLocal.Y + $gap
+    } else {
+        $ActivityPopup.Hide()
+        return
+    }
+    $left = $cardTopLocal.X + ($cardBottomLocal.X - $cardTopLocal.X - $ActivityPopup.Width) / 2
+    $left = [Math]::Max($workTopLocal.X,[Math]::Min($left,$workBottomLocal.X-$ActivityPopup.Width))
+    $ActivityPopup.Left = $window.Left + $left
+    $ActivityPopup.Top = $window.Top + $top
 
-    if (!$ActivityPopup.IsOpen) {
+    if (!$ActivityPopup.IsVisible) {
         for ($i=0; $i -lt 3; $i++) {
             $bounce = [Windows.Media.Animation.DoubleAnimationUsingKeyFrames]::new()
             $bounce.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(1050))
@@ -318,7 +680,7 @@ function Set-ActivityBubble([string]$message) {
     $CloudShape.Visibility = 'Visible'
     $CloudDotLarge.Visibility = 'Visible'
     $CloudDotSmall.Visibility = 'Visible'
-    $ActivityPopup.IsOpen = $true
+    if (!$ActivityPopup.IsVisible) { $ActivityPopup.Show() }
 }
 
 function Get-Providers {
@@ -327,8 +689,9 @@ function Get-Providers {
         [Console]::OutputEncoding = [Text.Encoding]::UTF8
         $list = (& $node --disable-warning=ExperimentalWarning (Join-Path $root 'query.cjs') list | ConvertFrom-Json).result
         foreach ($item in $list) {
-            $label = (Get-Culture).TextInfo.ToTitleCase($item.app) + '  /  ' + $item.name
-            if ($item.current) { $label += '   ·  当前' }
+            $appName = if ($item.app -eq 'codex') { 'Codex' } elseif ($item.app -eq 'claude') { 'Claude Code' } else { (Get-Culture).TextInfo.ToTitleCase($item.app) }
+            $label = $appName + '  /  ' + $item.name
+            if ($item.current) { $label += '   ·  ' + (T '当前') }
             $item | Add-Member NoteProperty label $label -PassThru
         }
     } catch { return }
@@ -346,10 +709,12 @@ function Set-Channel {
 }
 
 function Set-QueryState($message,$color,$tip) {
+    $script:lastQueryMessage = $message
+    $script:lastQueryTip = $tip
     $script:balanceStatusColor = $color
-    $script:balanceStatusTip = $tip
+    $script:balanceStatusTip = T $tip
     Update-FeeDisplay
-    $Refresh.ToolTip = "刷新余额 · $message`n$tip"
+    $Refresh.ToolTip = "$(T '刷新余额') · $(T $message)`n$(T $tip)"
 }
 
 function Show-Balance($amount,$unit) {
@@ -439,12 +804,12 @@ function Start-Monitor {
     $script:meterSettling = $false
     $script:activeTasks = 0
     $script:feeText = '任务费用'
-    $script:feeTip = '查看任务费用历史'
+    $script:feeTip = T '查看任务费用历史'
     Update-FeeDisplay
     if (!$script:provider -or !$script:provider.enabled) { return }
     if ($script:provider.app -ne 'codex' -or !$script:provider.current) {
         $script:feeText = '费用历史'
-        $script:feeTip = '仅在选择当前使用且已启用查询的 Codex 渠道时记录任务费用'
+        $script:feeTip = T '仅在选择当前使用且已启用查询的 Codex 渠道时记录任务费用'
         Update-FeeDisplay
     }
     $meterProvider = if ($script:provider.app -eq 'codex' -and $script:provider.enabled) { $script:provider.id } else { '--balance-only' }
@@ -460,7 +825,7 @@ function Start-Monitor {
     try {
         $script:monitor = [Diagnostics.Process]::Start($info)
         $script:nextStatus = $script:monitor.StandardOutput.ReadLineAsync()
-    } catch { $History.ToolTip = '任务监测未启动，点击查看历史' }
+    } catch { $History.ToolTip = T '任务监测未启动，点击查看历史' }
 }
 
 function Format-Cost($record) {
@@ -474,23 +839,23 @@ function Format-Cost($record) {
 }
 
 function Get-CostTip($record) {
-    if ($record.source -ne 'tokens') { return "旧版记录 · $($record.label)`n缺少逐次请求明细，未重新计费" }
-    $lines = @("$($record.channel)  ·  $($record.label)  ·  $($record.requests) 次请求")
+    if ($record.source -ne 'tokens') { return "$(T '旧版记录') · $(T $record.label)`n$(T '缺少逐次请求明细，未重新计费')" }
+    $lines = @("$($record.channel) · $(T $record.label) · $($record.requests) $(T '次请求')")
     foreach ($m in $record.models) {
         $basis = switch ($m.source) {
-            'pending' { '暂用默认倍率' }
-            'auto' { "自动估算（$($m.samples) 次）" }
-            'channel' { '渠道倍率' }
-            default { '已保存倍率' }
+            'pending' { T '暂用组别倍率' }
+            'auto' { "$(T '自动估算') ($($m.samples) $(T '样本'))" }
+            'channel' { T '渠道倍率' }
+            default { T '已保存倍率' }
         }
-        $lines += "$($m.model)  ·  $basis ×$($m.multiplier)"
-        $lines += ('未缓存输入 {0:N0}  ·  缓存命中 {1:N0}  ·  输出 {2:N0}' -f $m.input,$m.cached,$m.output)
-        if ($m.written) { $lines += ('缓存写入 {0:N0}' -f $m.written) }
+        $lines += "$($m.model) · $(T $basis) ×$(Format-Multiplier $m.multiplier)"
+        $lines += ("$(T '未缓存输入') {0:N0} · $(T '缓存命中') {1:N0} · $(T '输出') {2:N0}" -f $m.input,$m.cached,$m.output)
+        if ($m.written) { $lines += ("$(T '缓存写入') {0:N0}" -f $m.written) }
     }
-    $lines += "按用量估算 ≈ $(Format-Cost $record)"
+    $lines += "$(T '按用量估算') ≈ $(Format-Cost $record)"
     if ($null -ne $record.balanceDelta) {
-        $compare = if ($record.learningSample) { '本次用于估算倍率' } elseif ($record.matches) { '与估算一致' } else { '与估算有差异' }
-        $lines += ('余额减少 {0:0.00######} USD · {1}' -f $record.balanceDelta,$compare)
+        $compare = if ($record.learningSample) { T '本次用于估算倍率' } elseif ($record.matches) { T '与估算一致' } else { T '与估算有差异' }
+        $lines += ("$(T '余额减少') {0:0.00######} USD · {1}" -f $record.balanceDelta,$compare)
     }
     return ($lines -join "`n")
 }
@@ -498,15 +863,15 @@ function Get-CostTip($record) {
 function Update-FeeDisplay {
     $bubbleMessage = $null
     if ($script:activeTasks -gt 0) {
-        $Status.ToolTip = if ($script:ratePending) { '倍率正在计算' } else { "正在统计 $($script:activeTasks) 个任务" }
+        $Status.ToolTip = if ($script:ratePending) { T '倍率正在计算' } else { "$(T '正在统计') $($script:activeTasks) $(T '任务')" }
         $Dot.Fill = '#DE9B32'
         $bubbleMessage = if ($script:ratePending) { '倍率正在计算' } else { '正在统计' }
     } elseif ($script:taskRefreshAt -or $script:taskRefreshRunning -or $script:meterSettling) {
-        $Status.ToolTip = '任务完成，正在结算用量并刷新余额'
+        $Status.ToolTip = T '任务完成，正在结算用量并刷新余额'
         $Dot.Fill = '#8273E7'
         $bubbleMessage = '正在结算'
     } else {
-        $Status.ToolTip = if ($script:balanceStatusTip) { $script:balanceStatusTip } else { '余额与任务状态' }
+        $Status.ToolTip = if ($script:balanceStatusTip) { $script:balanceStatusTip } else { T '余额与任务状态' }
         $Dot.Fill = if ($script:balanceStatusColor) { $script:balanceStatusColor } else { '#9188DB' }
     }
     Set-ActivityBubble $bubbleMessage
@@ -514,12 +879,12 @@ function Update-FeeDisplay {
     if ($script:feeQueue.Count) { return }
     $tip = if ($script:recentCost) { Get-CostTip $script:recentCost } else { $script:feeTip }
     if ($script:activeTasks -gt 0) {
-        $tip = "正在统计 $($script:activeTasks) 个任务的用量" + [Environment]::NewLine + $tip
+        $tip = "$(T '正在统计') $($script:activeTasks) $(T '任务')" + [Environment]::NewLine + $tip
     } elseif ($script:taskRefreshAt -or $script:taskRefreshRunning -or $script:meterSettling) {
-        $tip = '任务已结束，正在更新余额和费用' + [Environment]::NewLine + $tip
+        $tip = (T '任务已结束，正在更新余额和费用') + [Environment]::NewLine + $tip
     }
     $label = if ($script:recentCost) { Format-Cost $script:recentCost }
-        elseif ($script:feeText -eq '费用历史') { '费用历史' }
+        elseif ($script:feeText -eq '费用历史') { T '费用历史' }
         elseif ($Currency.Text) { '— ' + $Currency.Text }
         else { '—' }
     $TaskCost.Text = $label
@@ -529,6 +894,21 @@ function Update-FeeDisplay {
 
 function Show-MeterEvent($eventData) {
     Receive-FeeChange $eventData
+    if ($eventData.kind -in 'repriced','settled' -and $eventData.record) {
+        $record = $eventData.record
+        if ($eventData.kind -eq 'settled' -and $record.provider -eq $script:provider.id -and
+            $script:provider.app -eq 'codex' -and @($record.models | Where-Object source -eq 'auto').Count) {
+            Set-Channel
+        }
+        $historyRows = if ($script:dialog) { $script:dialog.FindName('Rows') }
+        if ($historyRows) {
+            try { $historyRows.ItemsSource = @(Get-HistoryRows) } catch { }
+        }
+    }
+    if ($eventData.kind -eq 'repriced') {
+        Update-FeeDisplay
+        return
+    }
     if ($null -ne $eventData.active) { $script:activeTasks = [int]$eventData.active }
     if ($eventData.kind -eq 'start' -and $script:provider.app -eq 'codex') {
         $script:ratePending = $null -eq $script:provider.rate.value
@@ -542,16 +922,10 @@ function Show-MeterEvent($eventData) {
     if ($null -ne $eventData.record.cost) {
         $record = $eventData.record
         if (!$eventData.key) { $script:recentCost = $record }
-        $modelRate = @($record.models)[-1]
-        if ($modelRate) {
-            $script:ratePending = $modelRate.source -eq 'pending'
-            if ($modelRate.source -eq 'pending' -and $script:provider.rate.value -gt 0) {
-                Set-RateBadge $script:provider.rate.value $script:provider.rate.source $script:provider.rate.model
-            } else { Set-RateBadge $modelRate.multiplier $modelRate.source $modelRate.model }
-        }
+        $script:ratePending = @($record.models | Where-Object source -eq 'pending').Count -gt 0
     } elseif ($eventData.text) {
         $script:feeText = $eventData.text
-        $script:feeTip = "$($eventData.text) · 查看历史"
+        $script:feeTip = "$(T $eventData.text) · $(T '查看历史')"
     }
     if ($script:activeTasks -le 0 -and !$script:meterSettling) { $script:ratePending = $false }
     Update-FeeDisplay
@@ -594,90 +968,17 @@ function Open-Sheet($sheet) {
 
 function Set-AppTheme([string]$key,$sheet=$null) {
     [void](Apply-Theme $key)
-    [void]($enabled = $script:nightMode)
     if ($sheet) {
         $surface = $sheet.FindName('SettingsSurface')
         if (!$surface) { $surface = $sheet.FindName('HistorySurface') }
         if ($surface) {
-            if ($enabled) {
-                $surface.Background = '#242526'
-                $surface.BorderBrush = '#383A3B'
-            } else {
-                $surface.Background = '#FDFBFB'
-                $surface.BorderBrush = '#E1E4E6'
-            }
+            $surface.Background = $app.Resources['ThemeSurface']
+            $surface.BorderBrush = $app.Resources['ThemeSurfaceBorder']
         }
-        $sheet.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-        $walk = [Collections.Generic.Stack[Windows.DependencyObject]]::new()
-        $walk.Push($sheet)
-        while ($walk.Count) {
-            $node = $walk.Pop()
-            if ($node -is [Windows.Controls.TextBlock] -or $node -is [Windows.Controls.AccessText]) {
-                $node.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-            } elseif ($node -is [Windows.Controls.ComboBox]) {
-                $node.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-            } elseif ($node -is [Windows.Controls.CheckBox]) {
-                $node.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-            } elseif ($node -is [Windows.Controls.Border] -and $node.Name -eq 'Field') {
-                $node.Background = if ($enabled) { '#303233' } else { '#F3F4F5' }
-                $node.BorderBrush = if ($enabled) { '#484B4D' } else { '#E1E4E6' }
-            }
-            for ($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($node); $i++) {
-                $walk.Push([Windows.Media.VisualTreeHelper]::GetChild($node,$i))
-            }
-        }
-        foreach ($name in 'ScaleValue','DigitsValue','LimitValue','HoldValue','Percent') {
-            $value = $sheet.FindName($name)
-            if ($value) { $value.Foreground = if ($enabled) { '#F0F1F2' } else { '#435765' } }
-        }
+        $sheet.Foreground = $app.Resources['ThemeText']
         $historyHeader = $sheet.FindName('HistoryHeader')
-        if ($historyHeader) { $historyHeader.Background = if ($enabled) { '#303233' } else { '#F1F1F9' } }
-        foreach ($comboName in 'Provider','Appearance') {
-            $combo = $sheet.FindName($comboName)
-            if ($combo) {
-                $combo.ApplyTemplate()
-                $toggle = $combo.Template.FindName('Open',$combo)
-                if ($toggle) {
-                    $toggle.ApplyTemplate()
-                    $field = $toggle.Template.FindName('Field',$toggle)
-                    if ($field) {
-                        $field.Background = if ($enabled) { '#303233' } else { '#F3F4F5' }
-                        $field.BorderBrush = if ($enabled) { '#484B4D' } else { '#E1E4E6' }
-                    }
-                }
-                $comboWalk = [Collections.Generic.Stack[Windows.DependencyObject]]::new()
-                $comboWalk.Push($combo)
-                while ($comboWalk.Count) {
-                    $child = $comboWalk.Pop()
-                    if ($child -is [Windows.Controls.TextBlock] -or $child -is [Windows.Controls.AccessText]) {
-                        $child.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-                    }
-                    for ($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($child); $i++) {
-                        $comboWalk.Push([Windows.Media.VisualTreeHelper]::GetChild($child,$i))
-                    }
-                }
-            }
-        }
-        $rateInput = $sheet.FindName('ManualRate')
-        $rateField = $sheet.FindName('ManualRateField')
-        if ($rateInput) { $rateInput.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' } }
-        if ($rateField) {
-            $rateField.Background = if ($enabled) { '#303233' } else { '#F3F4F5' }
-            $rateField.BorderBrush = if ($enabled) { '#484B4D' } else { '#E1E4E6' }
-        }
-        foreach ($name in 'Pin','Auto') {
-            $checkbox = $sheet.FindName($name)
-            if ($checkbox) {
-                $checkbox.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-                $checkbox.ApplyTemplate()
-                for ($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($checkbox); $i++) {
-                    $child = [Windows.Media.VisualTreeHelper]::GetChild($checkbox,$i)
-                    if ($child -is [Windows.Controls.ContentPresenter]) {
-                        $child.Foreground = if ($enabled) { '#F0F1F2' } else { '#252A2F' }
-                    }
-                }
-            }
-        }
+        if ($historyHeader) { $historyHeader.Background = $app.Resources['ThemeHover'] }
+
     }
 }
 
@@ -704,14 +1005,14 @@ function Update-ManualRateField {
         }
         $manualRate.Tag = $script:provider.id
     }
-    $manualRateHint.Text = '留空使用自动倍率 输入后离开输入框即保存'
+    $manualRateHint.Text = T '留空使用自动倍率 输入后离开输入框即保存'
 }
 function Save-ManualRateField {
     if (!$manualRate.Tag -or $manualRate.Tag -ne $script:provider.id) { return }
     $value = 0.0
     $text = $manualRate.Text.Trim()
     if ($text -and (![double]::TryParse($text,[Globalization.NumberStyles]::Float,[cultureinfo]::InvariantCulture,[ref]$value) -or [double]::IsNaN($value) -or [double]::IsInfinity($value) -or $value -le 0 -or $value -gt 1000)) {
-        $manualRateHint.Text = '请输入大于 0 且不超过 1000 的数字 未保存'
+        $manualRateHint.Text = T '请输入大于 0 且不超过 1000 的数字 未保存'
         return
     }
     try {
@@ -725,20 +1026,21 @@ function Save-ManualRateField {
         [IO.File]::WriteAllText($temp,($map | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
         Move-Item -LiteralPath $temp -Destination $path -Force
         Set-Channel
-        $manualRateHint.Text = if ($text) { '已保存 对该组所有模型生效 新任务使用此倍率' } else { '已恢复模型配置或自动倍率 新任务生效' }
-    } catch { $manualRateHint.Text = '保存失败 请确认程序目录可写' }
+        $manualRateHint.Text = if ($text) { T '已保存 对该组所有模型生效 新任务使用此倍率' } else { T '已恢复模型配置或自动倍率 新任务生效' }
+    } catch { $manualRateHint.Text = T '保存失败 请确认程序目录可写' }
 }
 
 function Show-Settings {
     $settings = Read-Xaml Settings
-    $settings.MaxHeight = [Windows.SystemParameters]::WorkArea.Height
+    Apply-Language $settings
+    Update-SettingsValues $settings
     $holdSlider = $settings.FindName('HoldSlider')
     $holdValue = $settings.FindName('HoldValue')
     $holdSlider.Value = $script:holdSeconds
-    $holdValue.Text = "$script:holdSeconds 秒"
+    $holdValue.Text = if ($script:language -eq 'zh') { "$script:holdSeconds 秒" } else { "$script:holdSeconds sec" }
     $limitSlider = $settings.FindName('LimitSlider')
     $limitSlider.Value = $script:rowLimit
-    $settings.FindName('LimitValue').Text = "$script:rowLimit 条"
+    $settings.FindName('LimitValue').Text = if ($script:language -eq 'zh') { "$script:rowLimit 条" } else { "$script:rowLimit tasks" }
     $manualRate = $settings.FindName('ManualRate')
     $manualRateHint = $settings.FindName('ManualRateHint')
     Update-ManualRateField
@@ -750,11 +1052,41 @@ function Show-Settings {
     $pin = $settings.FindName('Pin')
     $automatic = $settings.FindName('Auto')
     $appearance = $settings.FindName('Appearance')
+    $languageControl = $settings.FindName('Language')
+    $languageControl.Add_SelectionChanged({
+        if (!$script:updatingLanguageSelection -and $languageControl.SelectedItem -and $script:languagePreference -ne $languageControl.SelectedItem.key) {
+            $selectedLanguage = $languageControl.SelectedItem.key
+            $script:language = if ($selectedLanguage -eq 'system') {
+                if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'zh') { 'zh' } else { 'en' }
+            } else { $selectedLanguage }
+            $script:languagePreference = $selectedLanguage
+            Save-Preferences
+            $themes = @(
+                [pscustomobject]@{key='codex-light';label="Codex · $(T '白天')"},
+                [pscustomobject]@{key='codex-dark';label="Codex · $(T '黑夜')"},
+                [pscustomobject]@{key='claude-light';label="Claude Code · $(T '白天')"},
+                [pscustomobject]@{key='claude-dark';label="Claude Code · $(T '黑夜')"}
+            )
+            $appearance.ItemsSource = $themes
+            $appearance.SelectedItem = $themes | Where-Object key -eq $script:themeKey | Select-Object -First 1
+            Apply-Language $settings
+            Update-SettingsValues $settings
+            Apply-Language $window
+            Apply-Language $ActivityPopup
+            $window.Title = T 'CC 用量'
+            if ($Card.ContextMenu) { $Card.ContextMenu = New-WidgetMenu }
+            if ($trayPopup) { $trayPopup = New-WidgetMenu -TrayMenu; $trayPopup.Placement = 'MousePoint' }
+            if ($tray) { $tray.Text = T 'CC 用量' }
+            if ($script:lastQueryMessage) { Set-QueryState $script:lastQueryMessage $script:balanceStatusColor $script:lastQueryTip }
+            Set-Channel
+            Update-FeeDisplay
+        }
+    })
     $themes = @(
-        [pscustomobject]@{key='codex-light';label='Codex · 白天'},
-        [pscustomobject]@{key='codex-dark';label='Codex · 黑夜'},
-        [pscustomobject]@{key='claude-light';label='Claude Code · 白天'},
-        [pscustomobject]@{key='claude-dark';label='Claude Code · 黑夜'}
+        [pscustomobject]@{key='codex-light';label="Codex · $(T '白天')"},
+        [pscustomobject]@{key='codex-dark';label="Codex · $(T '黑夜')"},
+        [pscustomobject]@{key='claude-light';label="Claude Code · $(T '白天')"},
+        [pscustomobject]@{key='claude-dark';label="Claude Code · $(T '黑夜')"}
     )
     $appearance.ItemsSource = $themes
     $appearance.SelectedItem = $themes | Where-Object key -eq $script:themeKey | Select-Object -First 1
@@ -766,16 +1098,18 @@ function Show-Settings {
     if ($box.SelectedIndex -lt 0 -and $box.Items.Count) { $box.SelectedIndex = 0 }
     $sizeControl = $settings.FindName('ScaleSlider')
     $precisionControl = $settings.FindName('DigitsSlider')
+    $ratePrecisionControl = $settings.FindName('RateDigitsSlider')
     $intervalSlider = $settings.FindName('IntervalSlider')
     $intervalPanel = $settings.FindName('IntervalPanel')
     $intervalValue = $settings.FindName('IntervalValue')
     $sizeControl.Value = $script:scalePct
     $precisionControl.Value = $script:digits
+    $ratePrecisionControl.Value = $script:rateDigits
     $intervalSlider.Value = $script:interval
-    $intervalValue.Text = "$($script:interval) 秒"
+    $intervalValue.Text = if ($script:language -eq 'zh') { "$($script:interval) 秒" } else { "$($script:interval) sec" }
     $intervalPanel.IsEnabled = $script:auto
     $settings.FindName('ScaleValue').Text = "$($script:scalePct)%"
-    $settings.FindName('DigitsValue').Text = "$($script:digits) 位"
+    $settings.FindName('DigitsValue').Text = if ($script:language -eq 'zh') { "$($script:digits) 位" } else { "$($script:digits) digits" }
     $sizeControl.Add_ValueChanged({
         $script:scalePct = [int]$sizeControl.Value
         $settings.FindName('ScaleValue').Text = "$($script:scalePct)%"
@@ -784,8 +1118,15 @@ function Show-Settings {
     })
     $precisionControl.Add_ValueChanged({
         $script:displayDigits = [int]$precisionControl.Value
-        $settings.FindName('DigitsValue').Text = "$($script:displayDigits) 位"
+        $settings.FindName('DigitsValue').Text = if ($script:language -eq 'zh') { "$($script:displayDigits) 位" } else { "$($script:displayDigits) digits" }
         $script:digits = $script:displayDigits
+        Update-FeeDisplay
+        Save-Preferences
+    })
+    $ratePrecisionControl.Add_ValueChanged({
+        $script:rateDigits = [int]$ratePrecisionControl.Value
+        $settings.FindName('RateDigitsValue').Text = if ($script:language -eq 'zh') { "$script:rateDigits 位" } else { "$script:rateDigits digits" }
+        Set-RateBadge $script:badgeValue $script:badgeSource $script:badgeModel
         Update-FeeDisplay
         Save-Preferences
     })
@@ -795,14 +1136,14 @@ function Show-Settings {
     $automatic.IsChecked = $script:auto
     $holdSlider.Add_ValueChanged({
         $script:holdSeconds = [int]$holdSlider.Value
-        $holdValue.Text = "$($script:holdSeconds) 秒"
+        $holdValue.Text = if ($script:language -eq 'zh') { "$script:holdSeconds 秒" } else { "$script:holdSeconds sec" }
         foreach ($entry in $script:feeQueue) { $entry.release = $null }
         Show-FeeRows
         Save-Preferences
     })
     $limitSlider.Add_ValueChanged({
         $script:rowLimit = [int]$limitSlider.Value
-        $settings.FindName('LimitValue').Text = "$($script:rowLimit) 条"
+        $settings.FindName('LimitValue').Text = if ($script:language -eq 'zh') { "$($script:rowLimit) 条" } else { "$($script:rowLimit) tasks" }
         Show-FeeRows
         Save-Preferences
     })
@@ -826,12 +1167,13 @@ function Show-Settings {
     })
     $intervalSlider.Add_ValueChanged({
         $script:interval = [int]$intervalSlider.Value
-        $intervalValue.Text = "$($script:interval) 秒"
+        $intervalValue.Text = if ($script:language -eq 'zh') { "$($script:interval) 秒" } else { "$($script:interval) sec" }
         $script:lastAuto = Get-Date
         Save-Preferences
     })
     $pin.Add_Click({
         $window.Topmost = [bool]$pin.IsChecked
+        $ActivityPopup.Topmost = $window.Topmost
         Save-Preferences
     })
     $box.Add_SelectionChanged({
@@ -844,6 +1186,13 @@ function Show-Settings {
     Open-Sheet $settings
 }
 
+function Format-HistoryMultiplier($model) {
+    if ($model.multiplier -le 0) { return '—' }
+    $value = '×' + (Format-Multiplier $model.multiplier)
+    if ($model.source -eq 'pending') { return "$value $(T '暂估')" }
+    return $value
+}
+
 function Get-HistoryRows {
     if (!(Test-Path -LiteralPath $historyFile)) { return }
     $records = Get-Content -LiteralPath $historyFile -Encoding UTF8 -Raw | ConvertFrom-Json
@@ -852,19 +1201,26 @@ function Get-HistoryRows {
         [pscustomobject]@{
             time = $date.ToString('MM/dd    HH:mm')
             fullTime = $date.ToString('yyyy-MM-dd HH:mm:ss')
+            task = if ($_.title) { $_.title } else { '—' }
             group = if ($_.channel) { $_.channel } else { '—' }
             models = if ($_.models) { (@($_.models | ForEach-Object { $_.model }) -join ', ') } else { '—' }
+            multipliers = if ($_.models) {
+                (@($_.models | ForEach-Object { Format-HistoryMultiplier $_ }) -join ', ')
+            } else { '—' }
+            multiplierTip = if ($_.models) {
+                (@($_.models | ForEach-Object { "$($_.model)  $(Format-HistoryMultiplier $_)" }) -join "`n")
+            } else { T '此记录未保存倍率' }
             balanceAfter = if ($null -ne $_.balanceAfter) {
                 ([double]$_.balanceAfter).ToString("F$script:displayDigits",[CultureInfo]::InvariantCulture) + ' ' + $_.balanceUnit
             } else { '—' }
             balanceTip = if ($_.balanceTime) {
-                '任务结束后查询于 ' + ([DateTimeOffset]::Parse($_.balanceTime).LocalDateTime.ToString('yyyy-MM-dd HH:mm:ss'))
-            } else { '此记录未保存任务后余额' }
+                (T '任务结束后查询于') + ' ' + ([DateTimeOffset]::Parse($_.balanceTime).LocalDateTime.ToString('yyyy-MM-dd HH:mm:ss'))
+            } else { T '未记录任务后余额' }
+            detail = if ($_.title) { "$($_.title)`n$(Get-CostTip $_)" } else { Get-CostTip $_ }
             label = if ($_.source -eq 'tokens') {
-                $tag = if ($_.label -eq '已中断') { '中断' } else { "$($_.requests) 次请求" }
+                $tag = if ($_.label -eq '已中断') { T '中断' } else { "$($_.requests) $(T '次请求')" }
                 $tag
-            } else { "旧版 · $($_.label)" }
-            detail = Get-CostTip $_
+            } else { "$(T '旧版') · $(T $_.label)" }
             amount = Format-Cost $_
         }
     }
@@ -872,20 +1228,21 @@ function Get-HistoryRows {
 
 function Show-History {
     $historyWindow = Read-Xaml History
+    Apply-Language $historyWindow
     foreach ($name in 'Rows','Clear','Hint','Footer','Confirm','Cancel','Delete','Empty') {
         Set-Variable -Name $name -Value $historyWindow.FindName($name)
     }
     function Refresh-Rows {
         try { $Rows.ItemsSource = @(Get-HistoryRows) }
         catch {
-            $Hint.Text = '暂时无法读取历史'
+            $Hint.Text = T '暂时无法读取历史'
             $Clear.Visibility = 'Collapsed'
             $Empty.Visibility = 'Collapsed'
             return
         }
         $Empty.Visibility = if ($Rows.Items.Count) { 'Collapsed' } else { 'Visible' }
         $Clear.Visibility = if ($Rows.Items.Count) { 'Visible' } else { 'Collapsed' }
-        $Hint.Text = if ($Rows.Items.Count) { "最近 $($Rows.Items.Count) 条" } else { '' }
+        $Hint.Text = if ($Rows.Items.Count) { if ($script:language -eq 'zh') { "最近 $($Rows.Items.Count) 条" } else { "Latest $($Rows.Items.Count)" } } else { '' }
     }
     $Clear.Add_Click({ $Footer.Visibility = 'Collapsed'; $Confirm.Visibility = 'Visible'; [void]$Cancel.Focus() })
     $Cancel.Add_Click({ $Footer.Visibility = 'Visible'; $Confirm.Visibility = 'Collapsed' })
@@ -895,7 +1252,7 @@ function Show-History {
         try {
             [IO.File]::WriteAllText($historyFile,'[]',[Text.UTF8Encoding]::new($false))
             Refresh-Rows
-        } catch { $Hint.Text = '清空失败，请重试' }
+        } catch { $Hint.Text = if ($script:language -eq 'zh') { '清空失败，请重试' } else { 'Clear failed. Try again.' } }
     })
     Refresh-Rows
     Open-Sheet $historyWindow
@@ -922,14 +1279,14 @@ function New-WidgetMenu([switch]$TrayMenu) {
         [void]$menu.Items.Add($item)
     }
     if ($TrayMenu) {
-        Add-Entry '显示浮窗' 'M1,3 H16 V14 H1 Z M1,7 H16' { Show-Widget }
+    Add-Entry (T '显示浮窗') 'M1,3 H16 V14 H1 Z M1,7 H16' { Show-Widget }
     }
-    Add-Entry '浮窗设置' 'M1,5 H4 M8,5 H16 M1,13 H9 M13,13 H16 M4,5 A2,2 0 1 1 8,5 A2,2 0 1 1 4,5 M9,13 A2,2 0 1 1 13,13 A2,2 0 1 1 9,13' { Show-Settings }
-    Add-Entry '任务费用历史' 'M2,7 A7,7 0 1 1 2.5,12 M1,3 V7 H5 M9,5 V9 L12,11' { Show-History }
-    Add-Entry '刷新余额' 'M15.4,7 A6.6,6.6 0 1 0 15,12 M15.4,2.8 V7 H11.2' { Start-Query }
-    Add-Entry '收起到托盘' 'M2,11 V15 H16 V11 M9,1 V11 M5,7 L9,11 13,7' { $window.Hide(); Save-Preferences }
+    Add-Entry (T '浮窗设置') 'M1,5 H4 M8,5 H16 M1,13 H9 M13,13 H16 M4,5 A2,2 0 1 1 8,5 A2,2 0 1 1 4,5 M9,13 A2,2 0 1 1 13,13 A2,2 0 1 1 9,13' { Show-Settings }
+    Add-Entry (T '任务费用历史') 'M2,7 A7,7 0 1 1 2.5,12 M1,3 V7 H5 M9,5 V9 L12,11' { Show-History }
+    Add-Entry (T '刷新余额') 'M15.4,7 A6.6,6.6 0 1 0 15,12 M15.4,2.8 V7 H11.2' { Start-Query }
+    Add-Entry (T '收起到托盘') 'M2,11 V15 H16 V11 M9,1 V11 M5,7 L9,11 13,7' { $window.Hide(); Save-Preferences }
     if ($TrayMenu) {
-        Add-Entry '退出' 'M5,3 A7,7 0 1 0 13,3 M9,1 V9' { $script:quitting = $true; $app.Shutdown() }
+        Add-Entry (T '退出') 'M5,3 A7,7 0 1 0 13,3 M9,1 V9' { $script:quitting = $true; $app.Shutdown() }
     }
     return $menu
 }
@@ -963,7 +1320,10 @@ $Card.Add_ContextMenuOpening({
 })
 $window.Add_IsVisibleChanged({ Update-FeeDisplay })
 $window.Add_LocationChanged({
-    if ($ActivityPopup.IsOpen) { $ActivityPopup.IsOpen = $false; Update-FeeDisplay }
+    if ($script:activityMessage) { Set-ActivityBubble $script:activityMessage }
+})
+$window.Add_SizeChanged({
+    if ($script:activityMessage) { Set-ActivityBubble $script:activityMessage }
 })
 $Refresh.Add_Click({ Start-Query })
 
@@ -998,7 +1358,7 @@ $window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]::new($icon))
 $trayIcon = [Drawing.Icon]::new($icon,32,32)
 $tray = [Windows.Forms.NotifyIcon]::new()
 $tray.Icon = $trayIcon
-$tray.Text = 'CC 用量'
+$tray.Text = T 'CC 用量'
 $trayPopup = New-WidgetMenu -TrayMenu
 $trayPopup.Placement = 'MousePoint'
 $tray.Add_MouseUp({
@@ -1038,6 +1398,7 @@ try {
     Start-Query
     $timer.Start()
     if (!$StartInTray) { $window.Show() }
+    if ($showSettingsOnStart) { Show-Settings }
     [void]$app.Run()
 } finally {
     $timer.Stop()
@@ -1046,6 +1407,7 @@ try {
     $tray.Visible = $false
     $tray.Dispose()
     $trayIcon.Dispose()
+    $ActivityPopup.Close()
     $activation.Dispose()
     Save-Preferences
 }

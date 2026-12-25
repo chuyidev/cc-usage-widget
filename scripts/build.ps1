@@ -6,7 +6,7 @@ $stage = Join-Path $dist ('stage-' + [guid]::NewGuid().ToString('N'))
 $bundle = Join-Path $stage 'CC-Usage-Widget'
 [void][IO.Directory]::CreateDirectory($bundle)
 # Explicit allowlist: never package preferences, learned rates or history.
-$files = @('Window.ps1','Groups.ps1','Widget.xaml','Settings.xaml','History.xaml','Theme.xaml',
+$files = @('Window.ps1','Groups.ps1','Widget.xaml','Cloud.xaml','Settings.xaml','History.xaml','Theme.xaml',
     'query.cjs','task-cost.cjs','rates.cjs','cost-rates.json','CC用量.ico','启动.vbs','使用说明.txt')
 foreach ($name in $files) {
     Copy-Item -LiteralPath (Join-Path $source $name) -Destination $bundle

@@ -15,18 +15,50 @@ function explicit(row) {
 function resolve(row,model,manual,learned) {
   const custom = positive(manual[row.id]?.['*']) ?? positive(manual[row.id]?.[model]);
   if (custom) return {value:custom,source:'local'};
-  const channel = explicit(row);
-  if (channel) return {value:channel,source:'channel'};
   const saved = learned[row.id]?.[model];
   if (positive(saved?.value)) return {value:+saved.value,source:'auto',samples:saved.samples};
   return null;
 }
 function display(row) {
   const manual=read(path.join(__dirname,'cost-rates.json')), learned=read(learnedFile);
+  const groupRate=positive(manual[row.id]?.['*']);
+  if (groupRate) return {value:groupRate,source:'local',model:null};
   const models=[...new Set([...Object.keys(manual[row.id]||{}),...Object.keys(learned[row.id]||{})])];
   const model=models.sort((a,b)=>(learned[row.id]?.[b]?.updated||0)-(learned[row.id]?.[a]?.updated||0))[0];
   const rate=resolve(row,model,manual,learned);
-  return rate ? {...rate,model:rate.source==='channel'?null:model} : null;
+  if (rate) return {...rate,model:model === '*' ? null : model};
+  const channel = explicit(row);
+  return channel ? {value:channel,source:'channel',model:null} : null;
+}
+function provisional(row, manual, learned) {
+  const channel = explicit(row);
+  if (channel) return channel;
+  const group = learned[row.id] || {};
+  const model = Object.keys(group).filter(key => positive(group[key]?.value))
+    .sort((a,b) => (group[b].updated || 0) - (group[a].updated || 0))[0];
+  if (model) return +group[model].value;
+  const configured = Object.values(manual[row.id] || {}).find(value => positive(value));
+  return positive(configured);
+}
+function reprice(record, learned) {
+  if (record.source !== 'tokens' || !record.models?.length) return false;
+  if (!record.models.every(model => Number.isFinite(model.base) && model.base >= 0 &&
+      typeof model.multiplier === 'number' && positive(model.multiplier))) return false;
+  let changed = false;
+  for (const model of record.models) {
+    const saved = learned[record.provider]?.[model.model];
+    if (model.source !== 'pending' || !positive(saved?.value)) continue;
+    model.multiplier = +saved.value;
+    model.source = 'auto';
+    model.calibrated = true;
+    model.samples = saved.samples;
+    changed = true;
+  }
+  if (changed) {
+    record.cost = +record.models.reduce((sum, model) => sum + model.base * model.multiplier, 0).toFixed(12);
+    if (record.balanceDelta != null) record.matches = Math.abs(record.cost-record.balanceDelta) <= 1e-8;
+  }
+  return changed;
 }
 function learn(record, file=learnedFile) {
   const m=record.models[0];
@@ -54,4 +86,4 @@ function learn(record, file=learnedFile) {
   record.learningSample=true;
   return true;
 }
-module.exports={read,learnedFile,resolve,display,learn};
+module.exports={read,learnedFile,resolve,display,provisional,reprice,learn};

@@ -93,28 +93,6 @@
       <TextBlock Name="QueueBadgeText" Foreground="White" FontSize="11" FontWeight="Bold"
                  HorizontalAlignment="Center" VerticalAlignment="Center" Text="0"/>
     </Border>
-    <Popup Name="ActivityPopup" PlacementTarget="{Binding ElementName=More}" Placement="Top" VerticalOffset="-10"
-           AllowsTransparency="True" StaysOpen="True" PopupAnimation="Fade" IsOpen="False">
-      <Viewbox Name="BubbleView" Width="168" Height="84" IsHitTestVisible="False">
-        <Grid Width="112" Height="56" TextOptions.TextFormattingMode="Ideal">
-          <Path Name="CloudShape" Visibility="Collapsed" StrokeThickness="2.4" StrokeLineJoin="Round"
-                Data="M21,44 C10,46 4,39 5,31 C2,23 7,16 16,16 C16,7 27,3 36,8 C42,0 57,1 63,9 C74,3 87,7 88,17 C101,14 110,24 106,33 C108,43 98,48 89,44 C83,51 70,50 64,44 C54,51 41,50 35,44 C29,48 23,48 21,44 Z"/>
-          <Ellipse Name="CloudDotLarge" Visibility="Collapsed" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,17,3"/>
-          <Ellipse Name="CloudDotSmall" Visibility="Collapsed" Width="3" Height="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,11,0"/>
-          <Border Name="BubbleLabel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" Background="Transparent"
-                  BorderThickness="0" Margin="0,0,0,5">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Name="BubbleText" Text="统计中" FontSize="11.5" FontWeight="SemiBold"/>
-              <StackPanel Name="BubbleEllipsis" Orientation="Horizontal" Margin="3,0,0,0" VerticalAlignment="Center">
-                <Ellipse Width="2.5" Height="2.5" Margin="0,5,2,0"><Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform></Ellipse>
-                <Ellipse Width="2.5" Height="2.5" Margin="0,5,2,0"><Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform></Ellipse>
-                <Ellipse Width="2.5" Height="2.5" Margin="0,5,0,0"><Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform></Ellipse>
-              </StackPanel>
-            </StackPanel>
-          </Border>
-        </Grid>
-      </Viewbox>
-    </Popup>
   </Grid></Viewbox>
 </Window>
 
